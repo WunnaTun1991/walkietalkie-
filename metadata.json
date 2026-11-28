@@ -1,6 +1,0 @@
-{
-  "name": "ShweDagon Walkie Talkie",
-  "description": "Internet-connected Push-To-Talk Walkie Talkie with instant background auto-playback, QR & phone friend adding, channels, messaging, and audio amplifier controls.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
