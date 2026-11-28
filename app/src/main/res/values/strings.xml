@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">ShweDagon Walkie Talkie</string>
+    <string name="notification_channel_name">Walkie Talkie Radio Service</string>
+    <string name="notification_channel_desc">Keeps live internet Push-To-Talk audio listening and quick notification PTT active</string>
+    <string name="ptt_action_talk">PTT Talk</string>
+    <string name="ptt_action_stop">Stop PTT</string>
+</resources>
