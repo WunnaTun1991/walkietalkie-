@@ -1,0 +1,192 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile and local/synced PTT audio settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "phoneNumber": { "type": "string", "description": "User registered phone number (private)." },
+        "bio": { "type": "string", "description": "User status/about bio." },
+        "photoBase64": { "type": "string", "description": "Profile avatar JPEG Base64 string." },
+        "presenceStatus": { "type": "string", "enum": ["online", "solo", "busy", "offline"], "description": "4-state walkie-talkie presence mode." },
+        "pttMode": { "type": "string", "enum": ["hold", "tap"], "description": "Push-to-talk trigger mode." },
+        "playbackAuto": { "type": "boolean", "description": "Automatic playback amplifier toggle." },
+        "playbackGain": { "type": "number", "description": "Manual playback amplifier gain." },
+        "recordingAuto": { "type": "boolean", "description": "Automatic recording amplifier toggle." },
+        "recordingGain": { "type": "number", "description": "Manual recording amplifier gain." },
+        "noiseReduction": { "type": "boolean", "description": "Ambient noise reduction toggle." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "displayName", "presenceStatus", "pttMode", "playbackAuto", "playbackGain", "recordingAuto", "recordingGain", "noiseReduction", "createdAt", "updatedAt"]
+    },
+    "PhoneLookup": {
+      "title": "PhoneLookup",
+      "description": "Hashed phone number index for friend discovery without exposing raw phone PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "updatedAt"]
+    },
+    "DirectoryEntry": {
+      "title": "DirectoryEntry",
+      "description": "Public walkie-talkie callsign card with live online status and speaking indicator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "presenceStatus": { "type": "string", "enum": ["online", "solo", "busy", "offline"] },
+        "speakingActive": { "type": "boolean" },
+        "speakingChannelId": { "type": "string" },
+        "friendUids": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "presenceStatus", "speakingActive", "friendUids", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Friend request, accepted link, and per-friend voice mute state.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "requesterId": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "mutedUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "requesterId", "recipientId", "status", "mutedUids", "createdAt", "updatedAt"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Walkie-talkie radio channel with creator approval setting and remote member mute.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "channelCode": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "requireApproval": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "mutedMemberUids": { "type": "array" },
+        "activeSpeakerId": { "type": "string" },
+        "activeSpeakerName": { "type": "string" },
+        "speakingStartedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "channelCode", "ownerId", "ownerName", "requireApproval", "memberUids", "mutedMemberUids", "createdAt", "updatedAt"]
+    },
+    "ChannelCodeLookup": {
+      "title": "ChannelCodeLookup",
+      "description": "Lookup index mapping 6-character channel codes to channel IDs.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "requireApproval": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "ownerId", "name", "requireApproval", "updatedAt"]
+    },
+    "ChannelJoinRequest": {
+      "title": "ChannelJoinRequest",
+      "description": "Join approval request evaluated by channel creator.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "channelOwnerId": { "type": "string" },
+        "requesterId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "requesterPhoto": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "channelOwnerId", "requesterId", "requesterName", "status", "createdAt", "updatedAt"]
+    },
+    "ChannelMessage": {
+      "title": "ChannelMessage",
+      "description": "Text, photo, or voice summary message inside a walkie-talkie channel.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhoto": { "type": "string" },
+        "type": { "type": "string", "enum": ["text", "photo", "voice"] },
+        "text": { "type": "string" },
+        "mediaBase64": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "senderId", "senderName", "type", "memberUids", "createdAt"]
+    },
+    "VoicePacket": {
+      "title": "VoicePacket",
+      "description": "Real-time compressed PTT audio packet for instant background playback.",
+      "type": "object",
+      "properties": {
+        "channelId": { "type": "string" },
+        "channelName": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "sequence": { "type": "integer" },
+        "audioBase64": { "type": "string" },
+        "finalPacket": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channelId", "channelName", "senderId", "senderName", "sequence", "audioBase64", "finalPacket", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only private user profile, phone number, and PTT audio settings."
+    },
+    "/phone_lookup/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneLookup" },
+      "description": "SHA-256 phone number lookup index for adding friends."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryEntry" },
+      "description": "Radio callsign directory for live presence, speaking indicator, and QR discovery."
+    },
+    "/friendships/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Friend connections, pending/accepted/rejected status, and voice mute list."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Walkie-talkie channels with creator approval settings and member lists."
+    },
+    "/channel_codes/{code}": {
+      "schema": { "$ref": "#/entities/ChannelCodeLookup" },
+      "description": "Channel code to channel ID lookup."
+    },
+    "/channels/{channelId}/join_requests/{requesterId}": {
+      "schema": { "$ref": "#/entities/ChannelJoinRequest" },
+      "description": "Pending channel join requests awaiting creator approval."
+    },
+    "/channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChannelMessage" },
+      "description": "Channel chat messages (text, photos, voice clips)."
+    },
+    "/voice_packets/{packetId}": {
+      "schema": { "$ref": "#/entities/VoicePacket" },
+      "description": "Live streamed PTT audio chunks for immediate background playback."
+    }
+  }
+}
