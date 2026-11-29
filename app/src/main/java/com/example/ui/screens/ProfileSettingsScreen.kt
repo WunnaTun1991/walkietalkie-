@@ -19,15 +19,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -273,20 +276,24 @@ fun ProfileSettingsScreen(
                         }
                     }
 
-                    // Playback Amplifier (Automatic + Manual slider)
+                    // Playback Amplifier (Automatic + Adjustable Boost Slider & +/- Controls)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.VolumeUp, contentDescription = "Playback Amp", tint = StatusOnline)
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Playback Amp", tint = StatusOnline)
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text("Playback Amplifier (အသံထွက်ချဲ့စနစ်)", color = Color.White, style = MaterialTheme.typography.labelLarge)
                                 Text(
-                                    text = if (playbackAuto) "Automatic (အလိုအလျောက်ချိန်ညှိ)" else "Manual: ${"%.1f".format(playbackGain)}x",
-                                    color = TextSecondary,
+                                    text = if (playbackAuto) {
+                                        "Automatic • Level: ${"%.1f".format(playbackGain)}x"
+                                    } else {
+                                        "Manual • Gain: ${"%.1f".format(playbackGain)}x"
+                                    },
+                                    color = ShweDagonGold,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -298,16 +305,35 @@ fun ProfileSettingsScreen(
                             modifier = Modifier.testTag("playback_auto_switch")
                         )
                     }
-                    if (!playbackAuto) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { playbackGain = (playbackGain - 0.2f).coerceIn(0.5f, 4.0f) },
+                            modifier = Modifier.testTag("playback_gain_minus")
+                        ) {
+                            Icon(Icons.Filled.Remove, contentDescription = "Decrease Playback Amplifier")
+                        }
                         Slider(
                             value = playbackGain,
                             onValueChange = { playbackGain = it },
                             valueRange = 0.5f..4.0f,
-                            colors = SliderDefaults.colors(thumbColor = ShweDagonGold, activeTrackColor = ShweDagonGold)
+                            colors = SliderDefaults.colors(thumbColor = ShweDagonGold, activeTrackColor = ShweDagonGold),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 8.dp)
+                                .testTag("playback_gain_slider")
                         )
+                        FilledTonalIconButton(
+                            onClick = { playbackGain = (playbackGain + 0.2f).coerceIn(0.5f, 4.0f) },
+                            modifier = Modifier.testTag("playback_gain_plus")
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "Increase Playback Amplifier")
+                        }
                     }
 
-                    // Recording Amplifier (Automatic + Manual slider)
+                    // Recording Amplifier (Automatic + Adjustable Boost Slider & +/- Controls)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -319,8 +345,12 @@ fun ProfileSettingsScreen(
                             Column {
                                 Text("Recording Amplifier (မိုက်အသံချဲ့စနစ်)", color = Color.White, style = MaterialTheme.typography.labelLarge)
                                 Text(
-                                    text = if (recordingAuto) "Automatic (အလိုအလျောက်ချိန်ညှိ)" else "Manual: ${"%.1f".format(recordingGain)}x",
-                                    color = TextSecondary,
+                                    text = if (recordingAuto) {
+                                        "Automatic • Level: ${"%.1f".format(recordingGain)}x"
+                                    } else {
+                                        "Manual • Gain: ${"%.1f".format(recordingGain)}x"
+                                    },
+                                    color = ShweDagonGold,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -332,13 +362,32 @@ fun ProfileSettingsScreen(
                             modifier = Modifier.testTag("recording_auto_switch")
                         )
                     }
-                    if (!recordingAuto) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = { recordingGain = (recordingGain - 0.2f).coerceIn(0.5f, 4.0f) },
+                            modifier = Modifier.testTag("recording_gain_minus")
+                        ) {
+                            Icon(Icons.Filled.Remove, contentDescription = "Decrease Recording Amplifier")
+                        }
                         Slider(
                             value = recordingGain,
                             onValueChange = { recordingGain = it },
                             valueRange = 0.5f..4.0f,
-                            colors = SliderDefaults.colors(thumbColor = ShweDagonGold, activeTrackColor = ShweDagonGold)
+                            colors = SliderDefaults.colors(thumbColor = ShweDagonGold, activeTrackColor = ShweDagonGold),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 8.dp)
+                                .testTag("recording_gain_slider")
                         )
+                        FilledTonalIconButton(
+                            onClick = { recordingGain = (recordingGain + 0.2f).coerceIn(0.5f, 4.0f) },
+                            modifier = Modifier.testTag("recording_gain_plus")
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = "Increase Recording Amplifier")
+                        }
                     }
 
                     // Ambient Noise Reduction

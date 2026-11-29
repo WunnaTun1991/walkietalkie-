@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -45,7 +46,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -236,193 +236,7 @@ fun RadioHomeScreen(
             }
         }
 
-        // 3. Tactical PTT Transceiver Deck (Speaking Indicator + Duration Timer + Hero Button)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = TacticalSurface),
-            shape = RoundedCornerShape(20.dp),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                when {
-                    effectiveTransmitting -> TransmitCrimson
-                    remoteSpeaker != null || incomingSpeakerLabel != null -> StatusOnline
-                    else -> TacticalCardBorder
-                }
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Speaking Indicator & Duration Row
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val indicatorColor = when {
-                            effectiveTransmitting -> TransmitCrimson
-                            remoteSpeaker != null || incomingSpeakerLabel != null -> StatusOnline
-                            else -> TextSecondary
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(indicatorColor)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        val statusText = when {
-                            effectiveTransmitting -> "စကားပြောနေသည် (Transmitting)"
-                            remoteSpeaker != null -> "🔊 $remoteSpeaker စကားပြောနေသည်"
-                            incomingSpeakerLabel != null -> "🔊 $incomingSpeakerLabel"
-                            else -> activeChannel?.let { "${it.name} • Auto-Play Ready" } ?: "No Channel"
-                        }
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (effectiveTransmitting || remoteSpeaker != null) Color.White else TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    // Speaking duration timer
-                    val secs = speakingElapsedMs / 1000L
-                    val tenths = (speakingElapsedMs % 1000L) / 100L
-                    Text(
-                        text = "%02d:%02d.%d".format(secs / 60, secs % 60, tenths),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = if (effectiveTransmitting) TransmitCrimson else ShweDagonGold,
-                        modifier = Modifier.testTag("speaking_timer_text")
-                    )
-                }
-
-                // Hero PTT Transceiver Button with Animated Pulse & VU Ring
-                val pulseTransition = rememberInfiniteTransition(label = "ptt_pulse")
-                val pulseScale by pulseTransition.animateFloat(
-                    initialValue = 1.0f,
-                    targetValue = if (effectiveTransmitting || speakerLevel > 0.05f) 1.08f else 1.0f,
-                    animationSpec = infiniteRepeatable(
-                        animation = tween(550),
-                        repeatMode = RepeatMode.Reverse
-                    ),
-                    label = "pulse_scale"
-                )
-                val activeLevel = if (effectiveTransmitting) micLevel else speakerLevel
-                val ringColor by animateColorAsState(
-                    targetValue = when {
-                        effectiveTransmitting -> TransmitCrimson
-                        remoteSpeaker != null || speakerLevel > 0.04f -> StatusOnline
-                        else -> ShweDagonGold
-                    },
-                    label = "ring_color"
-                )
-
-                Box(
-                    modifier = Modifier.size(134.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // Outer VU halo
-                    Box(
-                        modifier = Modifier
-                            .size((116f + (activeLevel * 18f)).dp)
-                            .scale(pulseScale)
-                            .clip(CircleShape)
-                            .background(ringColor.copy(alpha = if (effectiveTransmitting) 0.25f else 0.12f))
-                    )
-
-                    val pttModifier = Modifier
-                        .size(104.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = if (effectiveTransmitting) {
-                                    listOf(TransmitCrimson, TransmitCrimsonDark)
-                                } else {
-                                    listOf(ShweDagonGold, ShweDagonAmber)
-                                }
-                            )
-                        )
-                        .border(3.dp, Color.White.copy(alpha = 0.28f), CircleShape)
-                        .testTag("ptt_main_button")
-                        .let { base ->
-                            if (pttMode == PttMode.HOLD) {
-                                base.pointerInput(hasMicPermission, pttMode) {
-                                    detectTapGestures(
-                                        onPress = {
-                                            if (!hasMicPermission) {
-                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                                return@detectTapGestures
-                                            }
-                                            onStartPtt()
-                                            tryAwaitRelease()
-                                            onStopPtt()
-                                        }
-                                    )
-                                }
-                            } else {
-                                base.clickable {
-                                    if (!hasMicPermission) {
-                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    } else {
-                                        onTogglePtt()
-                                    }
-                                }
-                            }
-                        }
-
-                    Box(
-                        modifier = pttModifier,
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = if (effectiveTransmitting) Icons.Filled.Stop else Icons.Filled.Mic,
-                                contentDescription = "Push To Talk",
-                                tint = if (effectiveTransmitting) Color.White else ObsidianBg,
-                                modifier = Modifier.size(34.dp)
-                            )
-                            Text(
-                                text = when {
-                                    !hasMicPermission -> "ALLOW MIC"
-                                    effectiveTransmitting -> "LIVE TX"
-                                    pttMode == PttMode.HOLD -> "HOLD PTT"
-                                    else -> "TAP PTT"
-                                },
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (effectiveTransmitting) Color.White else ObsidianBg
-                            )
-                        }
-                    }
-                }
-
-                // Audio Amplifier & Notification PTT capability badges
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    MiniBadge(
-                        text = if (pttMode == PttMode.HOLD) "Hold Mode" else "Tap Mode"
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    MiniBadge(
-                        text = if (userAccount?.playbackAuto != false) "Play Amp: Auto" else "Play Amp: ${"%.1f".format(userAccount?.playbackGain ?: 1.5)}x"
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    MiniBadge(
-                        text = if (userAccount?.noiseReduction != false) "NR: ON" else "NR: OFF",
-                        highlight = userAccount?.noiseReduction != false
-                    )
-                }
-            }
-        }
-
-        // 4. Integrated Message & Photo Chat Box
+        // 3. Integrated Message & Photo Chat Box (Upper Area with top composer)
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -454,70 +268,18 @@ fun RadioHomeScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Notification PTT Ready",
+                            text = "Notification Circle PTT Ready",
                             style = MaterialTheme.typography.labelMedium,
                             color = TextSecondary
                         )
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    when (messagesState) {
-                        is UiState.Loading -> {
-                            CircularProgressIndicator(
-                                modifier = Modifier.align(Alignment.Center),
-                                color = ShweDagonGold
-                            )
-                        }
-                        is UiState.Error -> {
-                            Text(
-                                text = messagesState.message,
-                                color = TransmitCrimson,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .padding(16.dp)
-                            )
-                        }
-                        is UiState.Success -> {
-                            if (messages.isEmpty()) {
-                                Text(
-                                    text = "စကားပြောရန် PTT ခလုတ်ကိုနှိပ်ပါ သို့မဟုတ် ဓာတ်ပုံ/စာ ပေးပို့ပါ",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = TextSecondary,
-                                    modifier = Modifier
-                                        .align(Alignment.Center)
-                                        .padding(20.dp)
-                                )
-                            } else {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = PaddingValues(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    items(messages, key = { it.id }) { msg ->
-                                        ChatMessageBubble(
-                                            message = msg,
-                                            isMine = msg.senderId == currentUserId,
-                                            onPhotoClick = { bmp -> fullScreenPhoto = bmp },
-                                            onReplayVoice = onReplayVoice
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Message Input & Photo Picker Row
+                // Message Input & Photo Picker Row (placed at top of message box)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(TacticalSurfaceElevated)
+                        .background(TacticalSurfaceElevated.copy(alpha = 0.7f))
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -573,6 +335,250 @@ fun RadioHomeScreen(
                             tint = ObsidianBg
                         )
                     }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    when (messagesState) {
+                        is UiState.Loading -> {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.Center),
+                                color = ShweDagonGold
+                            )
+                        }
+                        is UiState.Error -> {
+                            Text(
+                                text = messagesState.message,
+                                color = TransmitCrimson,
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(16.dp)
+                            )
+                        }
+                        is UiState.Success -> {
+                            if (messages.isEmpty()) {
+                                Text(
+                                    text = "အပေါ်မှ ဓာတ်ပုံ/စာ ပေးပို့နိုင်ပြီး အောက်ဘက် PTT ခလုတ်ကိုနှိပ်၍ စကားပြောနိုင်ပါသည်",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary,
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(20.dp)
+                                )
+                            } else {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(messages, key = { it.id }) { msg ->
+                                        ChatMessageBubble(
+                                            message = msg,
+                                            isMine = msg.senderId == currentUserId,
+                                            onPhotoClick = { bmp -> fullScreenPhoto = bmp },
+                                            onReplayVoice = onReplayVoice
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Tactical PTT Transceiver Deck (Anchored at Bottom for thumb-reach PTT)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = TacticalSurface),
+            shape = RoundedCornerShape(20.dp),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                when {
+                    effectiveTransmitting -> TransmitCrimson
+                    remoteSpeaker != null || incomingSpeakerLabel != null -> StatusOnline
+                    else -> TacticalCardBorder
+                }
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Speaking Indicator & Duration Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        val indicatorColor = when {
+                            effectiveTransmitting -> TransmitCrimson
+                            remoteSpeaker != null || incomingSpeakerLabel != null -> StatusOnline
+                            else -> TextSecondary
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(indicatorColor)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        val statusText = when {
+                            effectiveTransmitting -> "စကားပြောနေသည် (Transmitting)"
+                            remoteSpeaker != null -> "🔊 $remoteSpeaker စကားပြောနေသည်"
+                            incomingSpeakerLabel != null -> "🔊 $incomingSpeakerLabel"
+                            else -> activeChannel?.let { "${it.name} • Auto-Play Ready" } ?: "No Channel"
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (effectiveTransmitting || remoteSpeaker != null) Color.White else TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    // Speaking duration timer
+                    val secs = speakingElapsedMs / 1000L
+                    val tenths = (speakingElapsedMs % 1000L) / 100L
+                    Text(
+                        text = "%02d:%02d.%d".format(secs / 60, secs % 60, tenths),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (effectiveTransmitting) TransmitCrimson else ShweDagonGold,
+                        modifier = Modifier.testTag("speaking_timer_text")
+                    )
+                }
+
+                // Hero PTT Transceiver Button with Animated Pulse & VU Ring
+                val pulseTransition = rememberInfiniteTransition(label = "ptt_pulse")
+                val pulseScale by pulseTransition.animateFloat(
+                    initialValue = 1.0f,
+                    targetValue = if (effectiveTransmitting || speakerLevel > 0.05f) 1.08f else 1.0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(550),
+                        repeatMode = RepeatMode.Reverse
+                    ),
+                    label = "pulse_scale"
+                )
+                val activeLevel = if (effectiveTransmitting) micLevel else speakerLevel
+                val ringColor by animateColorAsState(
+                    targetValue = when {
+                        effectiveTransmitting -> TransmitCrimson
+                        remoteSpeaker != null || speakerLevel > 0.04f -> StatusOnline
+                        else -> ShweDagonGold
+                    },
+                    label = "ring_color"
+                )
+
+                Box(
+                    modifier = Modifier.size(116.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Outer VU halo
+                    Box(
+                        modifier = Modifier
+                            .size((100f + (activeLevel * 16f)).dp)
+                            .scale(pulseScale)
+                            .clip(CircleShape)
+                            .background(ringColor.copy(alpha = if (effectiveTransmitting) 0.25f else 0.12f))
+                    )
+
+                    val pttModifier = Modifier
+                        .size(92.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = if (effectiveTransmitting) {
+                                    listOf(TransmitCrimson, TransmitCrimsonDark)
+                                } else {
+                                    listOf(ShweDagonGold, ShweDagonAmber)
+                                }
+                            )
+                        )
+                        .border(3.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                        .testTag("ptt_main_button")
+                        .let { base ->
+                            if (pttMode == PttMode.HOLD) {
+                                base.pointerInput(hasMicPermission, pttMode) {
+                                    detectTapGestures(
+                                        onPress = {
+                                            if (!hasMicPermission) {
+                                                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                                return@detectTapGestures
+                                            }
+                                            onStartPtt()
+                                            tryAwaitRelease()
+                                            onStopPtt()
+                                        }
+                                    )
+                                }
+                            } else {
+                                base.clickable {
+                                    if (!hasMicPermission) {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    } else {
+                                        onTogglePtt()
+                                    }
+                                }
+                            }
+                        }
+
+                    Box(
+                        modifier = pttModifier,
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = if (effectiveTransmitting) Icons.Filled.Stop else Icons.Filled.Mic,
+                                contentDescription = "Push To Talk",
+                                tint = if (effectiveTransmitting) Color.White else ObsidianBg,
+                                modifier = Modifier.size(30.dp)
+                            )
+                            Text(
+                                text = when {
+                                    !hasMicPermission -> "ALLOW MIC"
+                                    effectiveTransmitting -> "LIVE TX"
+                                    pttMode == PttMode.HOLD -> "HOLD PTT"
+                                    else -> "TAP PTT"
+                                },
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = if (effectiveTransmitting) Color.White else ObsidianBg
+                            )
+                        }
+                    }
+                }
+
+                // Audio Amplifier & Mode capability badges
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val pGainText = "%.1f".format(userAccount?.playbackGain ?: 1.5)
+                    val rGainText = "%.1f".format(userAccount?.recordingGain ?: 1.5)
+                    MiniBadge(
+                        text = if (userAccount?.playbackAuto != false) "Play: Auto ${pGainText}x" else "Play: ${pGainText}x"
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    MiniBadge(
+                        text = if (userAccount?.recordingAuto != false) "Rec: Auto ${rGainText}x" else "Rec: ${rGainText}x"
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    MiniBadge(
+                        text = if (userAccount?.noiseReduction != false) "NR: ON" else "NR: OFF",
+                        highlight = userAccount?.noiseReduction != false
+                    )
                 }
             }
         }
@@ -695,7 +701,7 @@ private fun ChatMessageBubble(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Filled.VolumeUp,
+                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                                     contentDescription = "Voice PTT",
                                     tint = ShweDagonGold,
                                     modifier = Modifier.size(18.dp)
