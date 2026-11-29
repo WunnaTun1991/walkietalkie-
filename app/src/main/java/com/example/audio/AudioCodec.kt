@@ -105,15 +105,16 @@ object AudioCodec {
             sumSq += s * s
         }
         val rms = sqrt(sumSq / length).toFloat()
+        val gainSetting = manualGain.coerceIn(0.5f, 4.0f)
         val effectiveGain = if (automatic) {
             if (rms < 120f) {
                 1.0f // Do not boost pure silence/noise floor
             } else {
-                val targetRms = 6500f
-                (targetRms / rms).coerceIn(0.8f, 3.6f)
+                val targetRms = (4500f * gainSetting).coerceIn(2200f, 16000f)
+                (targetRms / rms).coerceIn(0.5f, 4.0f)
             }
         } else {
-            manualGain.coerceIn(0.4f, 4.0f)
+            gainSetting
         }
 
         if (abs(effectiveGain - 1.0f) > 0.03f) {
