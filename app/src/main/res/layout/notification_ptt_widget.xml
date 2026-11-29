@@ -1,1 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="2dp"
+    android:paddingEnd="2dp">
 
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingEnd="10dp">
+
+        <TextView
+            android:id="@+id/notif_channel_title"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/app_name" />
+
+        <TextView
+            android:id="@+id/notif_status_text"
+            style="@style/TextAppearance.Compat.Notification.Info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Standing by • Tap circle to PTT" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/notif_ptt_circle_btn"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_notif_ptt_idle"
+        android:contentDescription="@string/ptt_action_talk"
+        android:padding="10dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_notif_mic_dark" />
+</LinearLayout>
