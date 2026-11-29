@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.MainActivity
@@ -291,21 +292,32 @@ class WalkieTalkieService : Service() {
     }
 
     private fun promoteToForeground(notification: Notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val hasMic = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.RECORD_AUDIO
-            ) == PackageManager.PERMISSION_GRANTED
-            val fgsType = if (hasMic) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                val hasMic = ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                val fgsType = if (hasMic) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                } else {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                }
+                startForeground(NOTIFICATION_ID, notification, fgsType)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             } else {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                startForeground(NOTIFICATION_ID, notification)
             }
-            startForeground(NOTIFICATION_ID, notification, fgsType)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Falling back to MEDIA_PLAYBACK foreground type: ${e.message}")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                runCatching {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Foreground promotion error: ${e.message}")
         }
     }
 
@@ -345,19 +357,33 @@ class WalkieTalkieService : Service() {
         val title = "${getString(R.string.app_name)} • ${currentPresence.labelEn.uppercase()}"
         val content = "$channelName • $currentNotificationStatus"
 
+        val customViews = RemoteViews(packageName, R.layout.notification_ptt_widget).apply {
+            setTextViewText(R.id.notif_channel_title, "$channelName • ${currentPresence.labelEn.uppercase()}")
+            setTextViewText(R.id.notif_status_text, currentNotificationStatus)
+            setInt(
+                R.id.notif_ptt_circle_btn,
+                "setBackgroundResource",
+                if (isNotificationTransmitting) R.drawable.bg_notif_ptt_live else R.drawable.bg_notif_ptt_idle
+            )
+            setImageViewResource(
+                R.id.notif_ptt_circle_btn,
+                if (isNotificationTransmitting) R.drawable.ic_notif_stop_white else R.drawable.ic_notif_mic_dark
+            )
+            setContentDescription(R.id.notif_ptt_circle_btn, pttLabel)
+            setOnClickPendingIntent(R.id.notif_ptt_circle_btn, pttPending)
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_walkie)
             .setContentTitle(title)
             .setContentText(content)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(customViews)
+            .setCustomBigContentView(customViews)
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openPending)
-            .addAction(
-                if (isNotificationTransmitting) android.R.drawable.ic_media_pause else android.R.drawable.ic_btn_speak_now,
-                pttLabel,
-                pttPending
-            )
             .build()
     }
 
@@ -402,14 +428,19 @@ class WalkieTalkieService : Service() {
             val intent = Intent(context, WalkieTalkieService::class.java).apply {
                 action = ACTION_REFRESH
             }
-            ContextCompat.startForegroundService(context, intent)
+            runCatching {
+                ContextCompat.startForegroundService(context, intent)
+            }.onFailure { e ->
+                Log.w(TAG, "Could not start foreground service: ${e.message}")
+            }
         }
 
         fun stop(context: Context) {
-            val intent = Intent(context, WalkieTalkieService::class.java).apply {
-                action = ACTION_STOP_SERVICE
+            runCatching {
+                context.stopService(Intent(context, WalkieTalkieService::class.java))
+            }.onFailure { e ->
+                Log.w(TAG, "Could not stop service: ${e.message}")
             }
-            context.startService(intent)
         }
     }
 }
