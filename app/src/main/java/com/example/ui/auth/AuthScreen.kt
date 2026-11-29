@@ -34,6 +34,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,9 +50,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,15 +75,18 @@ fun AuthScreen(
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
+    val activityContext = remember(context) { context.findActivity() ?: context }
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(activityContext) { CredentialManager.create(activityContext) }
 
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var diagnosticSha1 by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
-            context = context,
+            context = activityContext,
             credentialManager = credentialManager,
             onAuthSuccess = onAuthSuccess,
             onUnauthenticated = { /* Interactive button ready */ },
@@ -201,22 +207,44 @@ fun AuthScreen(
                     colors = CardDefaults.cardColors(containerColor = TransmitCrimson.copy(alpha = 0.16f)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(
-                        text = errorMessage ?: "",
-                        color = Color(0xFFFCA5A5),
-                        style = MaterialTheme.typography.bodyMedium,
+                    Column(
                         modifier = Modifier.padding(12.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = errorMessage ?: "",
+                            color = Color(0xFFFCA5A5),
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        val sha1 = diagnosticSha1
+                        if (!sha1.isNullOrBlank()) {
+                            Text(
+                                text = "App SHA-1: $sha1",
+                                color = ShweDagonGold,
+                                style = MaterialTheme.typography.labelSmall,
+                                textAlign = TextAlign.Center
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(sha1))
+                                }
+                            ) {
+                                Text("Copy SHA-1")
+                            }
+                        }
+                    }
                 }
             }
 
             Button(
                 onClick = {
                     errorMessage = null
+                    diagnosticSha1 = null
                     isLoading = true
                     onGoogleSignInClicked(
-                        context = context,
+                        context = activityContext,
                         credentialManager = credentialManager,
                         onAuthSuccess = {
                             isLoading = false
@@ -227,8 +255,10 @@ fun AuthScreen(
                             errorMessage = msg
                         },
                         scope = scope,
-                        onAuthCancelled = {
+                        onAuthCancelled = { sha1 ->
                             isLoading = false
+                            diagnosticSha1 = sha1.ifBlank { null }
+                            errorMessage = "Google အကောင့်ချိတ်ဆက်မှု မအောင်မြင်ပါ (Cancelled)။ အင်တာနက်ဖွင့်ထားပြီး ဖုန်းတွင် Google Account နှင့် Google Play Services အသုံးပြုနိုင်ကြောင်း စစ်ဆေးပါ။ Release APK ဖြစ်ပါက အောက်ပါ SHA-1 ကို Firebase Console တွင် ထည့်သွင်းရန် လိုအပ်ပါသည်။"
                         }
                     )
                 },
